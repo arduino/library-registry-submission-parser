@@ -286,11 +286,10 @@ func parseDiff(rawDiff []byte, listName string) (string, string, string, []strin
 	for _, hunk := range diffs[0].Hunks {
 		hunkBody := string(hunk.Body)
 		for rawDiffLine := range strings.SplitSeq(hunkBody, "\n") {
-			// Only check additions so contributors can still correct existing CRLF lines.
-			if strings.HasPrefix(rawDiffLine, "+") && strings.HasSuffix(rawDiffLine, "\r") {
+			if strings.HasSuffix(rawDiffLine, "\r") {
 				return "invalid", "Pull request adds a line with a CRLF ending.%0APlease use LF line endings.", "", nil
 			}
-			diffLine := strings.TrimRight(rawDiffLine, " \t\r")
+			diffLine := strings.TrimRight(rawDiffLine, " \t")
 			if len(diffLine) < 2 {
 				continue // Ignore blank lines.
 			}

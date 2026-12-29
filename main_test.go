@@ -213,15 +213,6 @@ func Test_parseDiffLineEndings(t *testing.T) {
 			assert.Nil(t, urls)
 		})
 	}
-
-	t.Run("Repair existing CRLF", func(t *testing.T) {
-		hunk := "@@ -1,2 +1,2 @@\n https://github.com/foo/baz\r\n-" + url + "\r\n+" + url + "\n"
-		requestType, requestError, setting, urls := parseDiff([]byte(header+hunk), "repositories.txt")
-		assert.Equal(t, "modification", requestType)
-		assert.Empty(t, requestError)
-		assert.Equal(t, "update", setting)
-		assert.Equal(t, []string{url}, urls)
-	})
 }
 
 func Test_normalizeURL(t *testing.T) {
