@@ -31,6 +31,26 @@ test_data_path = pathlib.Path(__file__).resolve().parent.joinpath("testdata")
     "expected_indexerlogsurls",
     [
         (
+            "inconsistent-newline",
+            "FooUser",
+            "",
+            "invalid",
+            "Pull request adds a line with a CRLF ending.%0APlease use LF line endings.",
+            None,
+            "",
+            "",
+        ),
+        (
+            "incorrect-newline",
+            "FooUser",
+            "",
+            "invalid",
+            "Pull request adds a line with a CRLF ending.%0APlease use LF line endings.",
+            None,
+            "",
+            "",
+        ),
+        (
             "submitter-access-allow",
             "AllowUser",
             "",
