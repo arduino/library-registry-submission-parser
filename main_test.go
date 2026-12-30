@@ -193,6 +193,28 @@ index d9a6136..ca902d9 100644
 	assert.Nil(t, submissionURLs, testName)
 }
 
+func Test_parseDiffLineEndings(t *testing.T) {
+	const header = "diff --git a/repositories.txt b/repositories.txt\n--- a/repositories.txt\n+++ b/repositories.txt\n"
+	const url = "https://github.com/foo/bar"
+
+	for _, test := range []struct {
+		name string
+		hunk string
+	}{
+		{"CRLF submission", "@@ -1,0 +2 @@\n+" + url + "\r\n"},
+		{"Mixed additions", "@@ -1,0 +2,2 @@\n+https://github.com/foo/baz\n+" + url + "\r\n"},
+		{"Blank CRLF addition", "@@ -1,0 +2,2 @@\n+" + url + "\n+\r\n"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			requestType, requestError, setting, urls := parseDiff([]byte(header+test.hunk), "repositories.txt")
+			assert.Equal(t, "invalid", requestType)
+			assert.Contains(t, requestError, "LF")
+			assert.Empty(t, setting)
+			assert.Nil(t, urls)
+		})
+	}
+}
+
 func Test_normalizeURL(t *testing.T) {
 	testTables := []struct {
 		testName              string

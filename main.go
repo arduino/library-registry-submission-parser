@@ -269,7 +269,8 @@ func parseDiff(rawDiff []byte, listName string) (string, string, string, []strin
 		return "invalid", "Pull request removes newline from the end of a file.%0APlease add a blank line to the end of the file.", "", nil
 	}
 
-	diffs, err := diff.ParseMultiFileDiff(rawDiff)
+	// Preserve carriage returns so we can check line endings before trimming URLs.
+	diffs, err := diff.ParseMultiFileDiffOptions(rawDiff, diff.ParseOptions{KeepCR: true})
 	if err != nil {
 		panic(err)
 	}
@@ -285,6 +286,9 @@ func parseDiff(rawDiff []byte, listName string) (string, string, string, []strin
 	for _, hunk := range diffs[0].Hunks {
 		hunkBody := string(hunk.Body)
 		for rawDiffLine := range strings.SplitSeq(hunkBody, "\n") {
+			if strings.HasSuffix(rawDiffLine, "\r") {
+				return "invalid", "Pull request adds a line with a CRLF ending.%0APlease use LF line endings.", "", nil
+			}
 			diffLine := strings.TrimRight(rawDiffLine, " \t")
 			if len(diffLine) < 2 {
 				continue // Ignore blank lines.
