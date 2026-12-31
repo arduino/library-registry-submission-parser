@@ -29,6 +29,26 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func Test_flagDuplicateURLs(t *testing.T) {
+	submissions := []submissionType{
+		{Error: "Invalid submission URL"},
+		{Error: "Unable to load submission URL"},
+		{NormalizedURL: "https://github.com/example/A.git"},
+		{NormalizedURL: "https://github.com/example/A.git"},
+		{NormalizedURL: "https://github.com/example/B.git"},
+		{NormalizedURL: "https://github.com/example/A.git"},
+	}
+
+	flagDuplicateURLs(submissions)
+
+	assert.Equal(t, "Invalid submission URL", submissions[0].Error)
+	assert.Equal(t, "Unable to load submission URL", submissions[1].Error)
+	assert.Empty(t, submissions[2].Error)
+	assert.Equal(t, "Submission contains duplicate URLs.", submissions[3].Error)
+	assert.Empty(t, submissions[4].Error)
+	assert.Equal(t, "Submission contains duplicate URLs.", submissions[5].Error)
+}
+
 func Test_parseDiff(t *testing.T) {
 	testTables := []struct {
 		testName        string
