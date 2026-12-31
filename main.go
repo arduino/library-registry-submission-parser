@@ -221,14 +221,7 @@ func main() {
 		req.Conclusion = "declined"
 	}
 
-	// Check for duplicates within the submission itself.
-	submissionURLMap := make(map[string]bool)
-	for submissionIndex, submission := range req.Submissions {
-		submissionURLMap[submission.NormalizedURL] = true
-		if len(submissionURLMap) <= submissionIndex {
-			req.Submissions[submissionIndex].Error = "Submission contains duplicate URLs."
-		}
-	}
+	flagDuplicateURLs(req.Submissions)
 
 	// Assemble the index entry for the submissions.
 	// Note: %0A must be used for line breaks in all strings that will be used as step/job outputs in the GitHub Actions
@@ -251,6 +244,20 @@ func main() {
 	}
 
 	fmt.Println(marshaledRequest.String())
+}
+
+// flagDuplicateURLs marks repeated URLs within a single request.
+func flagDuplicateURLs(submissions []submissionType) {
+	seen := make(map[string]bool)
+	for i, submission := range submissions {
+		if submission.NormalizedURL == "" {
+			continue
+		}
+		if seen[submission.NormalizedURL] {
+			submissions[i].Error = "Submission contains duplicate URLs."
+		}
+		seen[submission.NormalizedURL] = true
+	}
 }
 
 // errorExit prints the error message in a standardized format and exits with status 1.
