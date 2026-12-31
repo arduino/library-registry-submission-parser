@@ -30,8 +30,17 @@ import (
 )
 
 func Test_parseDiff(t *testing.T) {
-	testName := "Multiple files"
-	diff := []byte(`
+	testTables := []struct {
+		testName        string
+		diff            string
+		expectedType    string
+		expectedError   string
+		expectedSetting string
+		expectedURLs    []string
+	}{
+		{
+			testName: "Multiple files",
+			diff: `
 diff --git a/README.md b/README.md
 index d4edde0..807b76d 100644
 --- a/README.md
@@ -44,16 +53,15 @@ index cff484d..e14c179 100644
 +++ b/repositories.txt
 @@ -8,0 +9 @@ https://github.com/arduino-libraries/Ethernet
 +https://github.com/foo/bar
-`)
-
-	requestType, requestError, arduinoLintLibraryManagerSetting, submissionURLs := parseDiff(diff, "repositories.txt")
-	assert.Equal(t, "other", requestType, testName)
-	assert.Equal(t, "", requestError, testName)
-	assert.Equal(t, "", arduinoLintLibraryManagerSetting, testName)
-	assert.Nil(t, submissionURLs, testName)
-
-	testName = "Not list"
-	diff = []byte(`
+`,
+			expectedType:    "other",
+			expectedError:   "",
+			expectedSetting: "",
+			expectedURLs:    nil,
+		},
+		{
+			testName: "Not list",
+			diff: `
 diff --git a/README.md b/README.md
 index d4edde0..807b76d 100644
 --- a/README.md
@@ -61,16 +69,15 @@ index d4edde0..807b76d 100644
 @@ -1 +1,2 @@
 	# Arduino Library Manager list
 +hello
-`)
-
-	requestType, requestError, arduinoLintLibraryManagerSetting, submissionURLs = parseDiff(diff, "repositories.txt")
-	assert.Equal(t, "other", requestType, testName)
-	assert.Equal(t, "", requestError, testName)
-	assert.Equal(t, "", arduinoLintLibraryManagerSetting, testName)
-	assert.Nil(t, submissionURLs, testName)
-
-	testName = "List filename change"
-	diff = []byte(`
+`,
+			expectedType:    "other",
+			expectedError:   "",
+			expectedSetting: "",
+			expectedURLs:    nil,
+		},
+		{
+			testName: "List filename change",
+			diff: `
 diff --git a/repositories.txt b/foobar.txt
 similarity index 99%
 rename from repositories.txt
@@ -80,16 +87,15 @@ index cff484d..e14c179 100644
 +++ b/foobar.txt
 @@ -8,0 +9 @@ https://github.com/arduino-libraries/Ethernet
 +https://github.com/foo/bar
-`)
-
-	requestType, requestError, arduinoLintLibraryManagerSetting, submissionURLs = parseDiff(diff, "repositories.txt")
-	assert.Equal(t, "other", requestType, testName)
-	assert.Equal(t, "", requestError, testName)
-	assert.Equal(t, "", arduinoLintLibraryManagerSetting, testName)
-	assert.Nil(t, submissionURLs, testName)
-
-	testName = "Submission"
-	diff = []byte(`
+`,
+			expectedType:    "other",
+			expectedError:   "",
+			expectedSetting: "",
+			expectedURLs:    nil,
+		},
+		{
+			testName: "Submission",
+			diff: `
 diff --git a/repositories.txt b/repositories.txt
 index cff484d..9f67763 100644
 --- a/repositories.txt
@@ -97,16 +103,18 @@ index cff484d..9f67763 100644
 @@ -8,0 +9,2 @@ https://github.com/arduino-libraries/Ethernet
 +https://github.com/foo/bar
 +https://github.com/foo/baz
-`)
-
-	requestType, requestError, arduinoLintLibraryManagerSetting, submissionURLs = parseDiff(diff, "repositories.txt")
-	assert.Equal(t, "submission", requestType, testName)
-	assert.Equal(t, "", requestError, testName)
-	assert.Equal(t, "submit", arduinoLintLibraryManagerSetting, testName)
-	assert.ElementsMatch(t, []string{"https://github.com/foo/bar", "https://github.com/foo/baz"}, submissionURLs, testName)
-
-	testName = "Submission w/ no newline at end of file"
-	diff = []byte(`
+`,
+			expectedType:    "submission",
+			expectedError:   "",
+			expectedSetting: "submit",
+			expectedURLs: []string{
+				"https://github.com/foo/bar",
+				"https://github.com/foo/baz",
+			},
+		},
+		{
+			testName: "Submission w/ no newline at end of file",
+			diff: `
 diff --git a/repositories.txt b/repositories.txt
 index cff484d..1b0b80b 100644
 --- a/repositories.txt
@@ -114,16 +122,15 @@ index cff484d..1b0b80b 100644
 @@ -3391,0 +3392 @@ https://github.com/lbernstone/plotutils
 +https://github.com/foo/bar
 \ No newline at end of file
-`)
-
-	requestType, requestError, arduinoLintLibraryManagerSetting, submissionURLs = parseDiff(diff, "repositories.txt")
-	assert.Equal(t, "invalid", requestType, testName)
-	assert.Equal(t, "Pull request removes newline from the end of a file.%0APlease add a blank line to the end of the file.", requestError, testName)
-	assert.Equal(t, "", arduinoLintLibraryManagerSetting, testName)
-	assert.Nil(t, submissionURLs, testName)
-
-	testName = "Submission w/ blank line"
-	diff = []byte(`
+`,
+			expectedType:    "invalid",
+			expectedError:   "Pull request removes newline from the end of a file.%0APlease add a blank line to the end of the file.",
+			expectedSetting: "",
+			expectedURLs:    nil,
+		},
+		{
+			testName: "Submission w/ blank line",
+			diff: `
 diff --git a/repositories.txt b/repositories.txt
 index cff484d..1b0b80b 100644
 --- a/repositories.txt
@@ -131,32 +138,32 @@ index cff484d..1b0b80b 100644
 @@ -3391,0 +3392 @@ https://github.com/lbernstone/plotutils
 +https://github.com/foo/bar
 +
-`)
-
-	requestType, requestError, arduinoLintLibraryManagerSetting, submissionURLs = parseDiff(diff, "repositories.txt")
-	assert.Equal(t, "submission", requestType, testName)
-	assert.Equal(t, "", requestError, testName)
-	assert.Equal(t, "submit", arduinoLintLibraryManagerSetting, testName)
-	assert.ElementsMatch(t, []string{"https://github.com/foo/bar"}, submissionURLs, testName)
-
-	testName = "Removal"
-	diff = []byte(`
+`,
+			expectedType:    "submission",
+			expectedError:   "",
+			expectedSetting: "submit",
+			expectedURLs: []string{
+				"https://github.com/foo/bar",
+			},
+		},
+		{
+			testName: "Removal",
+			diff: `
 diff --git a/repositories.txt b/repositories.txt
 index cff484d..38e11d8 100644
 --- a/repositories.txt
 +++ b/repositories.txt
 @@ -8 +7,0 @@ https://github.com/firmata/arduino
 -https://github.com/arduino-libraries/Ethernet
-`)
-
-	requestType, requestError, arduinoLintLibraryManagerSetting, submissionURLs = parseDiff(diff, "repositories.txt")
-	assert.Equal(t, "removal", requestType, testName)
-	assert.Equal(t, "", requestError, testName)
-	assert.Equal(t, "", arduinoLintLibraryManagerSetting, testName)
-	assert.Nil(t, submissionURLs, testName)
-
-	testName = "Modification"
-	diff = []byte(`
+`,
+			expectedType:    "removal",
+			expectedError:   "",
+			expectedSetting: "",
+			expectedURLs:    nil,
+		},
+		{
+			testName: "Modification",
+			diff: `
 diff --git a/repositories.txt b/repositories.txt
 index cff484d..8b401a1 100644
 --- a/repositories.txt
@@ -164,16 +171,17 @@ index cff484d..8b401a1 100644
 @@ -8 +8 @@ https://github.com/firmata/arduino
 -https://github.com/arduino-libraries/Ethernet
 +https://github.com/foo/bar
-`)
-
-	requestType, requestError, arduinoLintLibraryManagerSetting, submissionURLs = parseDiff(diff, "repositories.txt")
-	assert.Equal(t, "modification", requestType, testName)
-	assert.Equal(t, "", requestError, testName)
-	assert.Equal(t, "update", arduinoLintLibraryManagerSetting, testName)
-	assert.Equal(t, []string{"https://github.com/foo/bar"}, submissionURLs, testName)
-
-	testName = "Newline-only"
-	diff = []byte(`
+`,
+			expectedType:    "modification",
+			expectedError:   "",
+			expectedSetting: "update",
+			expectedURLs: []string{
+				"https://github.com/foo/bar",
+			},
+		},
+		{
+			testName: "Newline-only",
+			diff: `
 diff --git a/repositories.txt b/repositories.txt
 index d9a6136..ca902d9 100644
 --- a/repositories.txt
@@ -184,13 +192,21 @@ index d9a6136..ca902d9 100644
 	https://github.com/arduino-libraries/Ethernet
 	https://github.com/lbernstone/plotutils
 +
-`)
+`,
+			expectedType:    "other",
+			expectedError:   "",
+			expectedSetting: "",
+			expectedURLs:    nil,
+		},
+	}
 
-	requestType, requestError, arduinoLintLibraryManagerSetting, submissionURLs = parseDiff(diff, "repositories.txt")
-	assert.Equal(t, "other", requestType, testName)
-	assert.Equal(t, "", requestError, testName)
-	assert.Equal(t, "", arduinoLintLibraryManagerSetting, testName)
-	assert.Nil(t, submissionURLs, testName)
+	for _, testTable := range testTables {
+		actualType, actualError, actualSetting, actualURLs := parseDiff([]byte(testTable.diff), "repositories.txt")
+		assert.Equal(t, testTable.expectedType, actualType, "%s diff should return \"%s\" type.", testTable.testName, testTable.expectedType)
+		assert.Equal(t, testTable.expectedError, actualError, "%s diff should return \"%s\" error.", testTable.testName, testTable.expectedError)
+		assert.Equal(t, testTable.expectedSetting, actualSetting, "%s diff should return \"%s\" setting.", testTable.testName, testTable.expectedSetting)
+		assert.Equal(t, testTable.expectedURLs, actualURLs, "%s diff should return URLs: %v.", testTable.testName, testTable.expectedURLs)
+	}
 }
 
 func Test_parseDiffLineEndings(t *testing.T) {
