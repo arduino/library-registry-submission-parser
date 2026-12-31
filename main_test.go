@@ -39,6 +39,54 @@ func Test_parseDiff(t *testing.T) {
 		expectedURLs    []string
 	}{
 		{
+			testName: "Inconsistent newline",
+			diff: "" +
+				"diff --git a/repositories.txt b/repositories.txt\n" +
+				"index c080a7a..1194257 100644\n" +
+				"--- a/repositories.txt\n" +
+				"+++ b/repositories.txt\n" +
+				"@@ -1,2 +1,3 @@\n" +
+				"+https://github.com/sparkfun/SparkFun_Ublox_Arduino_Library\r\n" +
+				" https://github.com/arduino-libraries/Servo\n" +
+				" https://github.com/arduino-libraries/Stepper\n",
+			expectedType:    "invalid",
+			expectedError:   "Pull request adds a line with a CRLF ending.%0APlease use LF line endings.",
+			expectedSetting: "",
+			expectedURLs:    nil,
+		},
+		{
+			testName: "Incorrect newline",
+			diff: "" +
+				"diff --git a/repositories.txt b/repositories.txt\n" +
+				"index c080a7a..1194257 100644\n" +
+				"--- a/repositories.txt\n" +
+				"+++ b/repositories.txt\n" +
+				"@@ -1,2 +1,3 @@\n" +
+				"-https://github.com/arduino-libraries/Servo\n" +
+				"-https://github.com/arduino-libraries/Stepper\n" +
+				"+https://github.com/arduino-libraries/Servo\r\n" +
+				"+https://github.com/arduino-libraries/Stepper\r\n",
+			expectedType:    "invalid",
+			expectedError:   "Pull request adds a line with a CRLF ending.%0APlease use LF line endings.",
+			expectedSetting: "",
+			expectedURLs:    nil,
+		},
+		{
+			testName: "Incorrect newline on blank line",
+			diff: "" +
+				"diff --git a/repositories.txt b/repositories.txt\n" +
+				"index cff484d..1b0b80b 100644\n" +
+				"--- a/repositories.txt\n" +
+				"+++ b/repositories.txt\n" +
+				"@@ -3391,0 +3392 @@ https://github.com/lbernstone/plotutils\n" +
+				"+https://github.com/foo/bar\n" +
+				"+\r\n",
+			expectedType:    "invalid",
+			expectedError:   "Pull request adds a line with a CRLF ending.%0APlease use LF line endings.",
+			expectedSetting: "",
+			expectedURLs:    nil,
+		},
+		{
 			testName: "Multiple files",
 			diff: `
 diff --git a/README.md b/README.md
@@ -206,28 +254,6 @@ index d9a6136..ca902d9 100644
 		assert.Equal(t, testTable.expectedError, actualError, "%s diff should return \"%s\" error.", testTable.testName, testTable.expectedError)
 		assert.Equal(t, testTable.expectedSetting, actualSetting, "%s diff should return \"%s\" setting.", testTable.testName, testTable.expectedSetting)
 		assert.Equal(t, testTable.expectedURLs, actualURLs, "%s diff should return URLs: %v.", testTable.testName, testTable.expectedURLs)
-	}
-}
-
-func Test_parseDiffLineEndings(t *testing.T) {
-	const header = "diff --git a/repositories.txt b/repositories.txt\n--- a/repositories.txt\n+++ b/repositories.txt\n"
-	const url = "https://github.com/foo/bar"
-
-	for _, test := range []struct {
-		name string
-		hunk string
-	}{
-		{"CRLF submission", "@@ -1,0 +2 @@\n+" + url + "\r\n"},
-		{"Mixed additions", "@@ -1,0 +2,2 @@\n+https://github.com/foo/baz\n+" + url + "\r\n"},
-		{"Blank CRLF addition", "@@ -1,0 +2,2 @@\n+" + url + "\n+\r\n"},
-	} {
-		t.Run(test.name, func(t *testing.T) {
-			requestType, requestError, setting, urls := parseDiff([]byte(header+test.hunk), "repositories.txt")
-			assert.Equal(t, "invalid", requestType)
-			assert.Contains(t, requestError, "LF")
-			assert.Empty(t, setting)
-			assert.Nil(t, urls)
-		})
 	}
 }
 
